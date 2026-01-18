@@ -1,0 +1,99 @@
+** =============================================================================
+** CALCULIX INPUT: LIUHUA 119 FPSO TRANSIENT DYNAMICS (TIME-DOMAIN)
+** =============================================================================
+*HEADING
+Liuhua 119 FPSO Transient Analysis - Time Domain Simulation
+*INCLUDE, INPUT=../mesh/liuhua119_fpso.inp
+*INCLUDE, INPUT=../mesh/mooring_lines.inc
+
+** Define All Nodes set for output
+*NSET, NSET=NALL, GENERATE
+1, 10000, 1
+
+** =============================================================================
+** MATERIALS & SECTIONS
+** =============================================================================
+
+** Hull Material (Scaled for 127k tons + 100% added mass)
+*MATERIAL, NAME=STEEL_HULL
+*ELASTIC
+210E9, 0.3
+*DENSITY
+256054.0
+
+** Mooring Material (Average properties)
+** Breaking Strength: Chain = 19,600 kN, Wire = 11,000 kN (per Liu et al. 2024)
+*MATERIAL, NAME=STEEL_MOORING
+*ELASTIC
+210E9, 0.3
+*DENSITY
+34000.0
+
+*SHELL SECTION, ELSET=EHULL, MATERIAL=STEEL_HULL
+0.025
+*BEAM SECTION, ELSET=EMOORING, MATERIAL=STEEL_MOORING, SECTION=RECT
+0.091, 0.091
+0.0, 1.0, 0.0
+
+** =============================================================================
+** BOUNDARY CONDITIONS
+** =============================================================================
+*BOUNDARY
+NANCHORS, 1, 6, 0.0
+
+** Hydrostatic Foundation (Buoyancy stiffness)
+*FOUNDATION
+EHULL, 1, 10055.0
+
+** =============================================================================
+** TIME-DEPENDENT WAVE LOADING AMPLITUDE
+** =============================================================================
+** Sinusoidal wave with period ~15s (0.067 Hz), ramping up over first 30s
+*AMPLITUDE, NAME=WAVE_TIME
+0.0, 0.0
+5.0, 0.2
+10.0, 0.5
+15.0, 0.8
+20.0, 1.0
+30.0, 1.0
+45.0, 0.5
+60.0, -0.5
+75.0, -1.0
+90.0, -0.5
+105.0, 0.5
+120.0, 1.0
+135.0, 0.5
+150.0, -0.5
+165.0, -1.0
+180.0, -0.5
+195.0, 0.5
+210.0, 1.0
+225.0, 0.5
+240.0, 0.0
+
+** =============================================================================
+** STEP 1: TRANSIENT DYNAMIC ANALYSIS
+** =============================================================================
+*STEP, INC=50000, NLGEOM
+*DYNAMIC, ALPHA=-0.05
+0.1, 120.0, 0.001, 1.0
+** Initial step: 0.1s, Total: 120s, Min: 0.001s, Max: 1.0s
+** ALPHA=-0.05 adds numerical damping for stability
+
+*DAMPING, ALPHA=0.05, BETA=0.001
+
+** APPLY WAVE LOADING (pressure on hull bottom)
+** Peak pressure = rho*g*H/2 = 1025*9.81*6.8/2 = 34,200 Pa
+*DLOAD, AMPLITUDE=WAVE_TIME
+EHULL, P1, 34200.0
+
+** OUTPUT - Every 5 seconds
+*NODE FILE, FREQUENCY=10
+U, V
+*EL FILE, FREQUENCY=10
+S
+*NODE PRINT, NSET=NALL, FREQUENCY=20
+U
+*EL PRINT, ELSET=EMOORING, FREQUENCY=20
+S
+*END STEP

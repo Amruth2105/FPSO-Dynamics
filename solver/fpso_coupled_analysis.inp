@@ -1,0 +1,83 @@
+** =============================================================================
+** CALCULIX INPUT: LIUHUA 119 FPSO COUPLED DYNAMICS (LIU ET AL. 2024)
+** =============================================================================
+*HEADING
+Liuhua 119 FPSO Coupled Analysis - Replication of Liu et al. 2024
+*INCLUDE, INPUT=../mesh/liuhua119_fpso.inp
+*INCLUDE, INPUT=../mesh/mooring_lines.inc
+*INCLUDE, INPUT=wave_amplitude.inc
+
+** Define All Nodes set for output
+*NSET, NSET=NALL, GENERATE
+1, 10000, 1
+
+** =============================================================================
+** MATERIALS & SECTIONS
+** =============================================================================
+
+** Hull Material (Scaled for 127k tons + 100% added mass)
+*MATERIAL, NAME=STEEL_HULL
+*ELASTIC
+210E9, 0.3
+*DENSITY
+256054.0
+
+** Mooring Material (Average properties)
+** Breaking Strength: Chain = 19,600 kN, Wire = 11,000 kN (per Liu et al. 2024)
+*MATERIAL, NAME=STEEL_MOORING
+*ELASTIC
+210E9, 0.3
+*DENSITY
+34000.0
+
+*SHELL SECTION, ELSET=EHULL, MATERIAL=STEEL_HULL
+0.025
+*BEAM SECTION, ELSET=EMOORING, MATERIAL=STEEL_MOORING, SECTION=RECT
+0.091, 0.091
+0.0, 1.0, 0.0
+
+** =============================================================================
+** BOUNDARY CONDITIONS & LOADS
+** =============================================================================
+*BOUNDARY
+NANCHORS, 1, 6, 0.0
+
+** Hydrostatic Foundation (Buoyancy stiffness)
+** Applied to EHULL (assuming bottom faces are P1 for simplicity in box)
+*FOUNDATION
+EHULL, 1, 10055.0
+
+** =============================================================================
+** STEP 1: FREQUENCY EXTRACTION
+** =============================================================================
+*STEP
+*FREQUENCY, STORAGE=YES
+50
+*NODE FILE
+U
+*END STEP
+
+** =============================================================================
+** STEP 2: HARMONIC RESPONSE (STEADY STATE DYNAMICS)
+** =============================================================================
+*STEP
+*MODAL DAMPING
+1, 50, 0.05
+*STEADY STATE DYNAMICS
+0.02, 0.3, 100, 1.0
+
+** APPLY WAVE LOADING
+*DLOAD, AMPLITUDE=WAVE_PRESSURE
+EHULL, P1, 1.0
+
+** OUTPUT
+*NODE FILE
+U
+*EL FILE
+S
+** Output mooring line forces (axial stress for tension check)
+*EL PRINT, ELSET=EMOORING
+S
+*NODE PRINT, NSET=NALL
+U
+*END STEP

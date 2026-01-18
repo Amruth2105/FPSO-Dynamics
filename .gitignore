@@ -1,0 +1,23 @@
+# CalculiX Output Files
+*.frd
+*.dat
+*.eig
+*.12d
+*.cvg
+*.sta
+*.out
+*.log
+ccx_log.txt
+spooles.out
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Large Archives (optional, but keeping zip for now if small)
+# *.zip

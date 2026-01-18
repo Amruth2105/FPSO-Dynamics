@@ -1,0 +1,5 @@
+Mooring Line Tension Analysis
+Breaking Strength: 11000 kN
+Max Tension: 17234.3 kN
+Critical Element: 4100
+Safety Factor: 0.64
